@@ -28,6 +28,7 @@ public final class Link implements ModInitializer {
             }
          });
       });
+      Setup.command(() -> Status.register(relay));
       ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> relay.left(handler.player.getUUID()));
    }
 

@@ -16,6 +16,19 @@ public final class Setup {
    private Setup() {
    }
 
+   public static String version() {
+      return FabricLoader.getInstance().getModContainer("osslink").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("?");
+   }
+
+   /** /osslink is an extra: where a version of the game has no way for it that we know, the rest still works. */
+   public static void command(Runnable register) {
+      try {
+         register.run();
+      } catch (LinkageError e) {
+         System.err.println("[OSS Link] no /osslink in this version of the game: " + e);
+      }
+   }
+
    /** A relay with the settings of config/osslink.properties, which is made if it is missing. */
    public static Relay relay() {
       Path f = FabricLoader.getInstance().getConfigDir().resolve("osslink.properties");

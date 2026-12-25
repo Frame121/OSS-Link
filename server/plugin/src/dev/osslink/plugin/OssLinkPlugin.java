@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 /** The relay on Spigot, Paper and what comes from them. Uses only what the Bukkit API has had since 1.8. */
@@ -57,9 +58,20 @@ public final class OssLinkPlugin extends JavaPlugin implements PluginMessageList
 
    @Override
    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-      long[] n = this.relay.counts();
-      sender.sendMessage("OSS Link " + this.getDescription().getVersion() + ": " + this.relay.phones() + " phones here, " + n[0]
-         + " messages (" + (n[1] + 1023) / 1024 + " KB) passed on, " + n[2] + " dropped for sending too much");
+      int able = 0;
+      for (Player p : this.getServer().getOnlinePlayers()) {
+         if (p.getListeningPluginChannels().contains(Frames.CHANNEL)) {
+            able++;
+         }
+      }
+
+      Messenger m = this.getServer().getMessenger();
+      boolean open = m.isIncomingChannelRegistered(this, Frames.CHANNEL) && m.isOutgoingChannelRegistered(this, Frames.CHANNEL);
+      for (String line : this.relay.report(this.getDescription().getVersion(), this.getServer().getOnlinePlayers().size(), able,
+         open ? null : "the server closed its channel: restart the server")) {
+         sender.sendMessage(line);
+      }
+
       return true;
    }
 }

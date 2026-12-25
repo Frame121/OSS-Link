@@ -33,6 +33,7 @@ public final class Link implements ModInitializer {
             }
          });
       });
+      Setup.command(() -> Status.register(relay, CHANNEL));
       ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> relay.left(handler.field_14140.method_5667()));
    }
 }

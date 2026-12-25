@@ -64,6 +64,13 @@ public final class Relay {
    private long frames;
    private long bytes;
    private long dropped;
+   private final long since = System.nanoTime();
+   private long passedAt;
+   /** Players whose phone was turned away, and why. */
+   private final Map<UUID, Byte> refused = new HashMap<UUID, Byte>();
+   private long errors;
+   private long errorAt;
+   private String error;
 
    /** @param rate bytes a second each player may send; for a moment it may be four times as much */
    public Relay(int rate, Sight sight) {
@@ -80,38 +87,48 @@ public final class Relay {
 
       List<Out> out = new ArrayList<Out>();
       synchronized (this) {
-         switch (frame[0]) {
-            case Frames.HELLO:
-               this.hello(player, allowed, frame, line, out);
-               break;
-            case Frames.TO:
-               this.pass(player, frame, out);
-               break;
-            case Frames.NEAR:
-               this.near(player, frame);
-               break;
-            case Frames.NOTE:
-               this.note(player, frame, out);
-               break;
-            case Frames.BYE:
-               this.forget(player, out);
-               break;
-            default:
-               break;
+         try {
+            this.read(player, allowed, frame, line, out);
+         } catch (RuntimeException e) {
+            this.failed(e);
          }
       }
 
-      flush(out);
+      this.flush(out);
+   }
+
+   private void read(UUID player, boolean allowed, byte[] frame, Line line, List<Out> out) {
+      switch (frame[0]) {
+         case Frames.HELLO:
+            this.hello(player, allowed, frame, line, out);
+            break;
+         case Frames.TO:
+            this.pass(player, frame, out);
+            break;
+         case Frames.NEAR:
+            this.near(player, frame);
+            break;
+         case Frames.NOTE:
+            this.note(player, frame, out);
+            break;
+         case Frames.BYE:
+            this.refused.remove(player);
+            this.forget(player, out);
+            break;
+         default:
+            break;
+      }
    }
 
    /** A player left. */
    public void left(UUID player) {
       List<Out> out = new ArrayList<Out>();
       synchronized (this) {
+         this.refused.remove(player);
          this.forget(player, out);
       }
 
-      flush(out);
+      this.flush(out);
    }
 
    /** How many phones are here. */
@@ -130,6 +147,10 @@ public final class Relay {
       }
 
       if (f[1] != Frames.VERSION) {
+         if (!this.byPlayer.containsKey(player)) {
+            this.refused.put(player, Frames.OTHER_VERSION);
+         }
+
          out.add(new Out(line, Frames.refused(Frames.OTHER_VERSION)));
          return;
       }
@@ -140,6 +161,7 @@ public final class Relay {
 
       if (!allowed) {
          this.forget(player, out);
+         this.refused.put(player, Frames.NOT_ALLOWED);
          out.add(new Out(line, Frames.refused(Frames.NOT_ALLOWED)));
          return;
       }
@@ -149,11 +171,16 @@ public final class Relay {
       if (holder != null && !holder.player.equals(player)) {
          // The player the id belongs to always gets it; else whoever was first keeps it.
          if (!id.equals(player)) {
+            if (!this.byPlayer.containsKey(player)) {
+               this.refused.put(player, Frames.ID_TAKEN);
+            }
+
             out.add(new Out(line, Frames.refused(Frames.ID_TAKEN)));
             return;
          }
 
          this.forget(holder.player, out);
+         this.refused.put(holder.player, Frames.ID_TAKEN);
          out.add(new Out(holder.line, Frames.refused(Frames.ID_TAKEN)));
       }
 
@@ -167,6 +194,7 @@ public final class Relay {
          this.byId.put(id, p);
       }
 
+      this.refused.remove(player);
       p.line = line;
       p.note = Arrays.copyOfRange(f, 18, f.length);
       out.add(new Out(line, Frames.welcome(this.rate)));
@@ -204,6 +232,7 @@ public final class Relay {
       to.spoken.add(player);
       this.frames++;
       this.bytes += f.length;
+      this.passedAt = System.nanoTime();
       out.add(new Out(to.line, Frames.from(Frames.FROM, from.id, f)));
    }
 
@@ -254,6 +283,7 @@ public final class Relay {
 
       this.frames++;
       this.bytes += f.length;
+      this.passedAt = System.nanoTime();
       out.add(new Out(to.line, Frames.from(Frames.NOTED, from.near, f)));
    }
 
@@ -277,10 +307,71 @@ public final class Relay {
       }
    }
 
-   private static void flush(List<Out> out) {
+   /** One phone that can't be reached must not keep the others from getting theirs. */
+   private void flush(List<Out> out) {
       for (Out o : out) {
-         o.line.send(o.frame);
+         try {
+            o.line.send(o.frame);
+         } catch (RuntimeException e) {
+            this.failed(e);
+         } catch (LinkageError e) {
+            this.failed(e);
+         }
       }
+   }
+
+   private synchronized void failed(Throwable e) {
+      if (this.errors++ == 0) {
+         System.err.println("[OSS Link] the first error (/osslink counts them):");
+         e.printStackTrace();
+      }
+
+      this.error = e.toString();
+      this.errorAt = System.nanoTime();
+   }
+
+   /**
+    * What /osslink says, line by line.
+    *
+    * @param players how many are on the server
+    * @param able how many of them have a phone that knows OSS Link
+    * @param problem why nothing can work at all, or null
+    */
+   public synchronized List<String> report(String version, int players, int able, String problem) {
+      long now = System.nanoTime();
+      int here = this.byPlayer.size();
+      int[] why = new int[4];
+      for (byte w : this.refused.values()) {
+         why[w]++;
+      }
+
+      able = Math.max(able, here + this.refused.size());
+      boolean trouble = this.errors > 0 && now - this.errorAt < 300_000_000_000L;
+      List<String> l = new ArrayList<String>();
+      l.add("OSS Link " + version + ": " + (problem != null ? "NOT WORKING, " + problem : trouble ? "running, but with errors" : "working")
+         + " (running for " + time(now - this.since) + ")");
+      l.add("Phones: " + here + " connected. " + able + " of " + players + (players == 1 ? " player has" : " players have")
+         + " a phone that knows OSS Link");
+      tell(l, why[Frames.OTHER_VERSION], "of another version of OSS Link: update the phone or the server");
+      tell(l, why[Frames.NOT_ALLOWED], "without the permission osslink.use");
+      tell(l, why[Frames.ID_TAKEN], "with the account of somebody else who is here");
+      tell(l, able - here - this.refused.size(), "asleep until it is needed, or switched off");
+      l.add("Can be used now: " + (problem != null ? "no" : here >= 2 ? "yes, by " + here + " phones" : "not yet, it takes two connected phones"));
+      l.add("Passed on: " + this.frames + " messages, " + (this.bytes + 1023) / 1024 + " KB"
+         + (this.frames == 0 ? "" : ", the last one " + time(now - this.passedAt) + " ago") + ". Dropped for sending too much: " + this.dropped);
+      l.add("Errors: " + this.errors + (this.errors == 0 ? "" : ", the last one " + time(now - this.errorAt) + " ago: " + this.error));
+      return l;
+   }
+
+   private static void tell(List<String> l, int n, String what) {
+      if (n > 0) {
+         l.add("  not connected: " + n + " " + what);
+      }
+   }
+
+   private static String time(long ns) {
+      long s = Math.max(0L, ns / 1_000_000_000L);
+      return s < 60 ? s + " s" : s < 3600 ? s / 60 + " min" : s < 86400 ? s / 3600 + " h " + s / 60 % 60 + " min" : s / 86400 + " d " + s / 3600 % 24 + " h";
    }
 
    private static UUID uuid(byte[] b, int at) {

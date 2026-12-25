@@ -11,6 +11,12 @@ public final class RelayTest {
       if (!ok) bad++;
    }
 
+   static void says(String what, List<String> report, String... parts) {
+      String all = String.join("\n", report);
+      for (String p : parts) check(what + ": " + p, all.contains(p));
+      if (bad > 0) System.out.println(all);
+   }
+
    static final class P implements Relay.Line {
       final UUID player, phone;
       final ArrayDeque<byte[]> got = new ArrayDeque<>();
@@ -122,6 +128,36 @@ public final class RelayTest {
       r.left(ib);
       f = x.got.poll();
       check("told when somebody leaves", f != null && f[0] == Frames.GONE && at(f).equals(ib) && r.phones() == before - 1);
+
+      // What /osslink says.
+      Relay s = new Relay(256 * 1024, (p, o) -> true);
+      says("empty", s.report("1", 0, 0, null), "OSS Link 1: working (", "Phones: 0 connected. 0 of 0 players have", "Can be used now: not yet", "Passed on: 0 messages, 0 KB. Dropped", "Errors: 0");
+      P one = new P(UUID.randomUUID(), UUID.randomUUID()), two = new P(UUID.randomUUID(), UUID.randomUUID());
+      s.receive(one.player, true, Frames.hello(one.phone, null), one);
+      s.receive(UUID.randomUUID(), true, new byte[]{1, 7}, two);
+      s.receive(no.player, false, Frames.hello(no.phone, null), no);
+      s.receive(thief.player, true, Frames.hello(one.phone, null), thief);
+      says("one phone, three turned away", s.report("1", 9, 5, null), "Phones: 1 connected. 5 of 9 players have", "1 of another version", "1 without the permission",
+         "1 with the account", "1 asleep", "not yet, it takes two");
+      s.receive(no.player, true, Frames.hello(no.phone, null), no);
+      s.left(thief.player);
+      s.receive(one.player, true, Frames.to(no.phone, new byte[2000]), one);
+      List<String> now = s.report("1", 9, 0, null);
+      says("two phones", now, "Phones: 2 connected. 3 of 9 players have", "1 of another version", "yes, by 2 phones", "Passed on: 1 messages, 2 KB, the last one 0 s ago");
+      check("allowed and gone ones are not listed any more", String.join("\n", now).indexOf("permission") < 0 && String.join("\n", now).indexOf("account") < 0);
+      java.io.PrintStream err = System.err;
+      System.setErr(new java.io.PrintStream(new java.io.ByteArrayOutputStream()));
+      s.receive(two.player, true, Frames.hello(two.phone, null), new Relay.Line() {
+         public void send(byte[] b) { throw new IllegalStateException("broken line"); }
+      });
+      s.receive(one.player, true, Frames.to(two.phone, hi), one);
+      System.setErr(err);
+      says("errors", s.report("1", 9, 0, null), "running, but with errors", "Errors: 2, the last one 0 s ago: java.lang.IllegalStateException: broken line");
+      one.got.clear(); no.got.clear();
+      s.left(two.player);
+      s.receive(no.player, true, Frames.to(one.phone, hi), no);
+      check("others are still served", one.got.size() == 2);
+      says("a closed channel", s.report("1", 9, 0, "closed"), "NOT WORKING, closed", "Can be used now: no");
       System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
       if (bad > 0) System.exit(1);
    }
