@@ -43,8 +43,9 @@ With *both* = the two public keys, the smaller one first: a sender's key is
 A counter that is not exactly the next one ends the link.
 
 The phones then greet each other as they do peer to peer, and sign each other's random number to show who they are.
-Here they sign it together with `"|osslink|" + hex(SHA-256(both))`: a server that put keys of its own in between would
-make the two sides sign different things, and the check fails.
+There the signature covers the certificates of both ends of the link. Here `"|osslink|" + hex(SHA-256(both))` stands in the
+place of each: a server that put keys of its own in between would make the two sides sign different things, and the check
+fails. The older signature without them is not accepted here.
 
 **NOTE and NOTED are not sealed** (Air: who is close by, friend requests, the phone in somebody's hand). They are signed,
 but the server could read them, as the signaling server can without OSS Link. A name is the first 16 bytes of the

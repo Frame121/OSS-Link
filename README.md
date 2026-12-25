@@ -24,8 +24,8 @@ So does everything between players who are not on the same server, or on a serve
 | `OSSLink-<version>-plugin.jar` → `plugins/` | Spigot, Paper | made for 1.8 and newer |
 | `OSSLink-<version>-fabric.jar` → `mods/` | Fabric servers (with Fabric API), or your own game when you open your world to friends | made for 1.16.5 and newer |
 
-Players need an OSS Phone that knows OSS Link, and the game version OSS Phone runs on. **No published OSS Phone knows it
-yet** (0.7.4 and the `beta` branch don't).
+Players need an OSS Phone that knows OSS Link, and the game version OSS Phone runs on. **No released OSS Phone knows it
+yet** (0.7.4 doesn't); the one on its [`beta` branch](https://github.com/ltxq/OSS-Phone/tree/beta) (0.7.5) does.
 
 Settings: how much each player may send, 256 KB a second unless changed (`plugins/OSSLink/config.yml` or
 `config/osslink.properties`). The plugin has the permission `osslink.use`, which everybody has unless you take it away.
