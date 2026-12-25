@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "osslink",
+  "version": "@VERSION@",
+  "name": "OSS Link",
+  "description": "For servers: carries what OSS Phones send each other (chat, friends, games) instead of peer to peer.",
+  "authors": ["OSS Phone contributors"],
+  "license": "MPL-2.0",
+  "environment": "*",
+  "depends": { "fabricloader": ">=0.14.0", "fabric-networking-api-v1": "*" },
+  "jars": [
+    { "file": "META-INF/jars/osslink-mc1_16.jar" },
+    { "file": "META-INF/jars/osslink-mc1_20_5.jar" },
+    { "file": "META-INF/jars/osslink-mc26.jar" }
+  ]
+}

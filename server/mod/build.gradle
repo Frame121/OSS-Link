@@ -1,0 +1,41 @@
+// build/OSSLink-<version>-fabric.jar: the relay, and inside it the three parts.
+plugins {
+    id 'java'
+    id 'fabric-loom' version '1.19.4' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.4' apply false
+}
+
+def top = file('../..')
+version = new File(top, 'VERSION').text.trim()
+def ver = version
+
+allprojects {
+    repositories { maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }; mavenCentral() }
+    tasks.withType(JavaCompile).configureEach { it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xlint:-options'] }
+    tasks.withType(ProcessResources).configureEach { t ->
+        t.inputs.property 'version', ver
+        t.filesMatching('fabric.mod.json') { filter { String l -> l.replace('@VERSION@', ver) } }
+    }
+}
+
+dependencies { compileOnly('net.fabricmc:fabric-loader:0.18.4') { transitive = false } }
+sourceSets.main {
+    java.srcDirs = [new File(top, 'server/core/src'), file('common/src')]
+    resources.srcDirs = [file('common/resources')]
+}
+compileJava { options.release = 8 }
+
+jar {
+    archiveFileName = "OSSLink-${ver}-fabric.jar"
+    destinationDirectory = new File(top, 'build')
+    from new File(top, 'LICENSE')
+}
+gradle.projectsEvaluated {
+    jar {
+        into('META-INF/jars') {
+            from project(':mc1_16').tasks.named('jar')
+            from project(':mc1_20_5').tasks.named('remapJar')
+            from project(':mc26').tasks.named('jar')
+        }
+    }
+}

@@ -1,0 +1,3 @@
+# How much each player's phone may send, in KB a second. For a moment it may be four times as much (pictures).
+# Changes count after a restart.
+kilobytes-per-second: 256

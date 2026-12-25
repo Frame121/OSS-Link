@@ -1,0 +1,11 @@
+// Needs neither Minecraft nor Fabric API: api/ has the few classes it uses, without content and never in the jar.
+plugins { id 'java' }
+
+sourceSets { api { java.srcDirs = [file('api')] } }
+dependencies {
+    compileOnly sourceSets.api.output
+    compileOnly('net.fabricmc:fabric-loader:0.18.4') { transitive = false }
+    compileOnly project(path: ':', configuration: 'runtimeElements')
+}
+tasks.withType(JavaCompile).configureEach { it.options.release = 8 }
+jar { archiveFileName = 'osslink-mc1_16.jar' }

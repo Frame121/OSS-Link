@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "osslink-mc26",
+  "version": "@VERSION@",
+  "name": "OSS Link (Minecraft 26)",
+  "license": "MPL-2.0",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.osslink.mc26.Link"] },
+  "depends": { "minecraft": ">=26.1-", "fabric-networking-api-v1": "*" }
+}

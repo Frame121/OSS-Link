@@ -1,0 +1,17 @@
+name: OSSLink
+version: "@VERSION@"
+main: dev.osslink.plugin.OssLinkPlugin
+api-version: "1.13"
+description: Carries what OSS Phones send each other (chat, friends, games) through the server.
+commands:
+  osslink:
+    description: Shows how many phones are connected and how much was passed on.
+    usage: /osslink
+    permission: osslink.status
+permissions:
+  osslink.use:
+    description: The player's phone may use this server to reach other phones.
+    default: true
+  osslink.status:
+    description: May use /osslink.
+    default: op

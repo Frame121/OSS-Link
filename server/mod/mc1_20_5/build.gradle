@@ -1,0 +1,11 @@
+plugins { id 'fabric-loom' }
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.18.4'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.7+1.21.11'
+    compileOnly project(path: ':', configuration: 'runtimeElements')
+}
+compileJava { options.release = 21 }
+remapJar { archiveFileName = 'osslink-mc1_20_5.jar' }

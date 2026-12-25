@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'osslink-mod'
+// One small part for every way Fabric has had of sending packets; Fabric loads the one that fits the game.
+include 'mc1_16', 'mc1_20_5', 'mc26'
