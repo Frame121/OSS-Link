@@ -5,3 +5,9 @@ build/
 .claude/
 *.log
 .DS_Store
+# Keys and what is signed with them
+*.jks
+*.keystore
+*.p12
+*.apk
+*.idsig

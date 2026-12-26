@@ -28,9 +28,18 @@ public final class OssLinkPlugin extends JavaPlugin implements PluginMessageList
             return a != null && b != null && a.canSee(b);
          }
       });
+      this.relay.calls(this.getConfig().getInt("calls-port", 0), this.getServer().getPort(), this.getConfig().getString("calls-address", ""),
+         this.getConfig().getInt("calls-kilobytes-per-second", 1024) * 1024);
       this.getServer().getMessenger().registerOutgoingPluginChannel(this, Frames.CHANNEL);
       this.getServer().getMessenger().registerIncomingPluginChannel(this, Frames.CHANNEL, this);
       this.getServer().getPluginManager().registerEvents(this, this);
+   }
+
+   @Override
+   public void onDisable() {
+      if (this.relay != null) {
+         this.relay.close();
+      }
    }
 
    @Override

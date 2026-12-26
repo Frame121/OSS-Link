@@ -1,3 +1,15 @@
 # How much each player's phone may send, in KB a second. For a moment it may be four times as much (pictures).
 # Changes count after a restart.
 kilobytes-per-second: 256
+
+# Lets the server carry calls, and the app for a real phone, where two devices can't reach each other directly.
+# It can't hear or see them: they are encrypted. A video call takes some 300 KB a second.
+#   0: no.  -1: yes, on the number of the game's own port (UDP; many hosts have that open already).
+#   Any other number: that port (UDP). It has to be open to the outside.
+# With enable-query=true in server.properties, take another number than -1: the query uses the game's number too.
+calls-port: 0
+# The server's address for everybody outside. Empty: the one by which each player joined.
+# Needed behind BungeeCord or Velocity, or if you join your own server by an address of your home network.
+calls-address: ""
+# How much each player may use for it, in KB a second.
+calls-kilobytes-per-second: 1024

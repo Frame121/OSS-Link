@@ -14,8 +14,9 @@ Players need not see each other's IP address for these, and no outside signaling
 messages, pictures and games for each other: the server hands them on and can't read them (Air's short notes are only
 signed; see [PROTOCOL.md](PROTOCOL.md)).
 
-**Not yet through the server:** the voice and picture of calls, and files sent with Air. They still go peer to peer.
-So does everything between players who are not on the same server, or on a server without OSS Link.
+**Calls** go peer to peer, and through the server only if its owner allows that (`calls-port`, off at first) and the two
+can't reach each other directly. They are encrypted, too. Files sent with Air always go peer to peer. So does everything
+between players who are not on the same server, or on a server without OSS Link.
 
 ### Two files
 
@@ -24,12 +25,18 @@ So does everything between players who are not on the same server, or on a serve
 | `OSSLink-<version>-plugin.jar` → `plugins/` | Spigot, Paper | made for 1.8 and newer |
 | `OSSLink-<version>-fabric.jar` → `mods/` | Fabric servers (with Fabric API), or your own game when you open your world to friends | made for 1.16.5 and newer |
 
-Players need an OSS Phone that knows OSS Link, and the game version OSS Phone runs on. **No released OSS Phone knows it
-yet** (0.7.4 doesn't); the one on its [`beta` branch](https://github.com/ltxq/OSS-Phone/tree/beta) (0.7.5) does.
+Players need OSS Phone 0.7.5 or newer, and the game version it runs on. Calls through the server need a newer one than
+0.7.5.
 
 Settings: how much each player may send, 256 KB a second unless changed (`plugins/OSSLink/config.yml` or
 `config/osslink.properties`). The plugin has the permission `osslink.use`, which everybody has unless you take it away.
 Vanished players are not found.
+
+`calls-port` lets the server carry calls and the app below: `-1` uses the number of the game's own port, but UDP, which many
+hosts have open already; any other number is a port (UDP) of its own. Behind a proxy (BungeeCord, Velocity), or if you join
+your own server by its address at home, set `calls-address` to the address others use. A video call takes some 300 KB a
+second. The server passes nothing into its own network, but to any address outside, as such servers do: on a server without
+account checks anybody who can join may use it.
 
 ### Is it working?
 
@@ -41,6 +48,7 @@ Vanished players are not found.
       not connected: 1 asleep until it is needed, or switched off
     Can be used now: yes, by 4 phones
     Passed on: 230 messages, 1200 KB, the last one 5 s ago. Dropped for sending too much: 0
+    Calls: carried on port 25565 (UDP), 2 open, 5400 KB. Dropped for sending too much: 0
     Errors: 0
 
 It is for operators (plugin: permission `osslink.status`); in a world opened to friends everybody may use it. It shows
@@ -56,13 +64,25 @@ numbers only, no names and nothing of what is written. A phone too old for OSS L
 - `/osslink`: in those two games (one phone, two, one again), and on the server files of 1.20.1 and 1.21.11 without a world.
 - The relay alone, with lost, changed, repeated and nonsense messages, and with a server that puts itself in between.
 
+- Calls through the server: its TURN part alone (also against going into the server's own network), with a real Chrome on
+  both ends, and in a game of 26.3 with the app's page, where nothing else was allowed. All on one computer.
+
 **Not tested:** the plugin on a real Spigot or Paper server, every other version in the table, and more than two players.
 A message waits for the server's next tick, so a fast game like tennis answers up to about a twentieth of a second later
 on each way than over a good direct link.
 
 ## Remote
 
-Planned: an app for a real phone that shows and controls the phone in the game. Nothing is here yet.
+An app for Android that shows the phone in the game on a real one and controls it, at home and outside. In a call you can
+talk on the real phone and use its real camera. If the player allows it, the app also calls their friends by itself, with
+the game open or closed (calls only, and the app has to be open to be called). Needs OSS Phone 0.8.0 and
+Android 8 or newer. **New:** it was used on one real phone so far, its latest changes only in a browser. Keep it in front
+during a call: Android silences the microphone of an app that is not. How it works: [docs/remote-design.md](docs/remote-design.md).
+
+`remote/web` is the app's page, `remote/android` the shell around it. `sh remote/android/build.sh` makes the APK with a JDK
+and the Android SDK (build-tools and one platform). Without `KEYSTORE` and `KEYPASS` it is signed with a key for tests and
+named so: a release can't be installed over that one. The page uses [PeerJS](https://github.com/peers/peerjs) (MIT) and
+[jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 
 ## Building
 

@@ -12,6 +12,7 @@ The channel is `osslink:main` (custom payload / plugin message). Version 1. All 
 | 3 | BYE | - |
 | 4 | NEAR | the name (16 bytes) players close by know this phone as; without it: none |
 | 5 | NOTE | the name of a phone close by, bytes |
+| 6 | CALLS | the address by which the phone reaches the server (4 or 16 bytes, or none): asks whether it carries calls |
 
 ## From the server to a phone
 
@@ -24,6 +25,7 @@ The channel is `osslink:main` (custom payload / plugin message). Version 1. All 
 | 5 | REFUSED | why (1 other version, 2 not allowed, 3 id taken), the server's version |
 | 6 | NOTED | the sender's name, bytes |
 | 7 | NOBODY | the name that was asked for |
+| 8 | CALLS_BY | the answer to CALLS: a port (2 bytes; 0: no), then address, name and password for TURN over UDP, each after its length (1 byte) |
 
 A phone's id is the player's Minecraft account. Servers without account checks give players other ids: whoever asks for
 such an id gets MOVED with the note, in which that phone signed which id it really has. The player an id belongs to

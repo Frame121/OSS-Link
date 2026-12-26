@@ -1,5 +1,7 @@
 package dev.osslink.core;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -71,12 +73,54 @@ public final class Relay {
    private long errors;
    private long errorAt;
    private String error;
+   /** Carries calls too, if the owner switched that on. */
+   private Turn turn;
+   private InetAddress turnAddress;
+   private String turnTrouble;
 
    /** @param rate bytes a second each player may send; for a moment it may be four times as much */
    public Relay(int rate, Sight sight) {
       this.rate = Math.max(16 * 1024, rate);
       this.burst = (int)Math.min(Integer.MAX_VALUE, Math.max(4L * this.rate, 4L * Frames.MAX_FRAME));
       this.sight = sight;
+   }
+
+   /**
+    * Lets it carry calls as well.
+    *
+    * @param port 0: not; -1: the number of the game's own port, but UDP
+    * @param address of this server for everybody outside; empty: as each player reaches it
+    */
+   public synchronized void calls(int port, int gamePort, String address, int rate) {
+      if (port == 0) {
+         return;
+      }
+
+      int at = port < 0 ? gamePort : port;
+      try {
+         if (at <= 0 || at > 65535) {
+            throw new IllegalArgumentException("the game's port is not known here: set calls-port to a number");
+         }
+
+         this.turnAddress = address == null || address.trim().isEmpty() ? null : InetAddress.getByName(address.trim());
+         this.turn = new Turn(at, rate, false);
+      } catch (java.io.IOException e) {
+         this.turnTrouble = "port " + at + " (UDP): " + e.getMessage();
+      } catch (IllegalArgumentException e) {
+         this.turnTrouble = e.getMessage();
+      }
+
+      if (this.turnTrouble != null) {
+         System.err.println("[OSS Link] calls are not carried, " + this.turnTrouble);
+      }
+   }
+
+   /** The server stops, or the plugin is switched off. */
+   public synchronized void close() {
+      if (this.turn != null) {
+         this.turn.close();
+         this.turn = null;
+      }
    }
 
    /** Something came from a player. */
@@ -110,6 +154,9 @@ public final class Relay {
             break;
          case Frames.NOTE:
             this.note(player, frame, out);
+            break;
+         case Frames.CALLS:
+            this.callsFor(player, frame, line, out);
             break;
          case Frames.BYE:
             this.refused.remove(player);
@@ -236,6 +283,29 @@ public final class Relay {
       out.add(new Out(to.line, Frames.from(Frames.FROM, from.id, f)));
    }
 
+   private void callsFor(UUID player, byte[] f, Line line, List<Out> out) {
+      if (!this.byPlayer.containsKey(player)) {
+         return;
+      }
+
+      InetAddress at = this.turnAddress;
+      if (at == null && (f.length == 5 || f.length == 17)) {
+         try {
+            at = InetAddress.getByAddress(Arrays.copyOfRange(f, 1, f.length));
+         } catch (UnknownHostException e) {
+            // None, then.
+         }
+      }
+
+      if (this.turn == null || at == null) {
+         out.add(new Out(line, Frames.callsBy(0, new byte[0], "", "")));
+         return;
+      }
+
+      String[] in = this.turn.admit(player, at);
+      out.add(new Out(line, Frames.callsBy(this.turn.port(), at.getAddress(), in[0], in[1])));
+   }
+
    private boolean pays(Phone from, int size) {
       long now = System.nanoTime();
       from.budget = Math.min(this.burst, from.budget + (now - from.at) / 1.0E9 * this.rate);
@@ -288,6 +358,10 @@ public final class Relay {
    }
 
    private void forget(UUID player, List<Out> out) {
+      if (this.turn != null) {
+         this.turn.revoke(player);
+      }
+
       Phone p = this.byPlayer.remove(player);
       if (p == null) {
          return;
@@ -359,6 +433,13 @@ public final class Relay {
       l.add("Can be used now: " + (problem != null ? "no" : here >= 2 ? "yes, by " + here + " phones" : "not yet, it takes two connected phones"));
       l.add("Passed on: " + this.frames + " messages, " + (this.bytes + 1023) / 1024 + " KB"
          + (this.frames == 0 ? "" : ", the last one " + time(now - this.passedAt) + " ago") + ". Dropped for sending too much: " + this.dropped);
+      if (this.turn != null) {
+         long[] c = this.turn.counts();
+         l.add("Calls: carried on port " + this.turn.port() + " (UDP), " + c[0] + " open, " + (c[1] + 1023) / 1024 + " KB. Dropped for sending too much: " + c[2]);
+      } else {
+         l.add("Calls: " + (this.turnTrouble != null ? "NOT carried, " + this.turnTrouble : "not carried (calls-port is 0)"));
+      }
+
       l.add("Errors: " + this.errors + (this.errors == 0 ? "" : ", the last one " + time(now - this.errorAt) + " ago: " + this.error));
       return l;
    }

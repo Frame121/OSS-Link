@@ -19,6 +19,7 @@ public final class Frames {
    public static final byte BYE = 3;
    public static final byte NEAR = 4;
    public static final byte NOTE = 5;
+   public static final byte CALLS = 6;
    // To a phone.
    public static final byte WELCOME = 1;
    public static final byte FROM = 2;
@@ -27,6 +28,7 @@ public final class Frames {
    public static final byte REFUSED = 5;
    public static final byte NOTED = 6;
    public static final byte NOBODY = 7;
+   public static final byte CALLS_BY = 8;
 
    // Why somebody is refused.
    public static final byte OTHER_VERSION = 1;
@@ -42,6 +44,19 @@ public final class Frames {
 
    static byte[] refused(byte why) {
       return new byte[]{REFUSED, why, (byte)VERSION};
+   }
+
+   /** Where calls can be carried, and with what name and password; port 0: nowhere here. */
+   static byte[] callsBy(int port, byte[] address, String name, String password) {
+      byte[] n = name.getBytes(StandardCharsets.UTF_8);
+      byte[] p = password.getBytes(StandardCharsets.UTF_8);
+      return ByteBuffer.allocate(6 + address.length + n.length + p.length).put(CALLS_BY).putShort((short)port).put((byte)address.length).put(address)
+         .put((byte)n.length).put(n).put((byte)p.length).put(p).array();
+   }
+
+   /** @param server the address by which the phone reaches the server */
+   public static byte[] calls(byte[] server) {
+      return ByteBuffer.allocate(1 + server.length).put(CALLS).put(server).array();
    }
 
    static byte[] nobody(UUID near) {

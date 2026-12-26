@@ -30,7 +30,7 @@ public final class RelayTest {
 
    static UUID at(byte[] f) { var b = java.nio.ByteBuffer.wrap(f, 1, 16); return new UUID(b.getLong(), b.getLong()); }
 
-   public static void main(String[] a) {
+   public static void main(String[] a) throws Exception {
       Set<UUID> hidden = new HashSet<>();
       Relay r = new Relay(256 * 1024, (p, o) -> !hidden.contains(o));
       UUID ia = UUID.randomUUID(), ib = UUID.randomUUID();
@@ -158,6 +158,33 @@ public final class RelayTest {
       s.receive(no.player, true, Frames.to(one.phone, hi), no);
       check("others are still served", one.got.size() == 2);
       says("a closed channel", s.report("1", 9, 0, "closed"), "NOT WORKING, closed", "Can be used now: no");
+      // Calls, carried by the server.
+      byte[] lan = {(byte)203, 0, 113, 5};
+      Relay v = new Relay(256 * 1024, (p, o) -> true);
+      P m = new P(ia, ia);
+      v.receive(m.player, true, Frames.calls(lan), m);
+      check("no calls before hello", m.got.isEmpty());
+      v.receive(m.player, true, Frames.hello(m.phone, null), m);
+      m.got.clear();
+      v.receive(m.player, true, Frames.calls(lan), m);
+      f = m.got.poll();
+      check("calls are not carried unless that is switched on", f[0] == Frames.CALLS_BY && f[1] == 0 && f[2] == 0);
+      says("and it says so", v.report("1", 1, 0, null), "Calls: not carried");
+      java.net.DatagramSocket free = new java.net.DatagramSocket(0);
+      int port = free.getLocalPort();
+      Relay w = new Relay(256 * 1024, (p, o) -> true);
+      System.setErr(new java.io.PrintStream(new java.io.ByteArrayOutputStream()));
+      w.calls(port, 25565, "", 1 << 20);
+      System.setErr(err);
+      says("a port that is taken", w.report("1", 1, 0, null), "Calls: NOT carried, port " + port);
+      free.close();
+      v.calls(-1, port, "", 1 << 20);
+      v.receive(m.player, true, Frames.calls(lan), m);
+      f = m.got.poll();
+      check("the game's own number, and the address by which the player came", ((f[1] & 255) << 8 | f[2] & 255) == port && f[3] == 4 && Arrays.equals(Arrays.copyOfRange(f, 4, 8), lan) && f[8] > 8);
+      says("carried", v.report("1", 1, 0, null), "Calls: carried on port " + port);
+      v.left(m.player);
+      v.close();
       System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
       if (bad > 0) System.exit(1);
    }
