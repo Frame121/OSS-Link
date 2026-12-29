@@ -15,9 +15,9 @@ Windows can edit the Swift project and run the GitHub Actions workflow. It canno
 
 1. Push the `remote/ios` project and `.github/workflows/ios-build.yml` to a GitHub repository.
 2. Open **Actions → iOS Build** and run the workflow (or push a change under `remote/ios`).
-3. Download the `OSSLink-iOS-unsigned` artifact from the completed run.
+3. Download the `OSSLink-iOS-unsigned-IPA` artifact from the completed run.
 
-The workflow compiles an unsigned iPhone app and packages the `.app` directory. This artifact is for build verification; it is **not an installable IPA**. Installing on a physical iPhone requires Apple code signing with a development team and provisioning profile.
+The workflow compiles an unsigned iPhone app and packages it as an `.ipa` archive containing `Payload/OSSLink.app`. The archive is for build verification; it is **not installable on a physical iPhone** until it is signed with an Apple development team and a matching provisioning profile.
 
 ## Local build
 
