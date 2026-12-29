@@ -1,0 +1,53 @@
+name: iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "remote/ios/**"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          XCODE_PATH=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$XCODE_PATH" ]; then
+            sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Build unsigned iOS app
+        working-directory: remote/ios
+        run: |
+          xcodebuild \
+            -project OSSLink.xcodeproj \
+            -target OSSLink \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/OSSLinkDerived" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package app
+        run: |
+          APP="$RUNNER_TEMP/OSSLinkDerived/Build/Products/Release-iphoneos/OSSLink.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/OSSLink-unsigned-app.zip"
+          shasum -a 256 "$RUNNER_TEMP/OSSLink-unsigned-app.zip"
+
+      - name: Upload unsigned app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OSSLink-iOS-unsigned
+          path: ${{ runner.temp }}/OSSLink-unsigned-app.zip
+          if-no-files-found: error
+          retention-days: 14

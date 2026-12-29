@@ -79,7 +79,7 @@ the game open or closed (calls only, and the app has to be open to be called). N
 Android 8 or newer. **New:** it was used on one real phone so far, its latest changes only in a browser. Keep it in front
 during a call: Android silences the microphone of an app that is not. How it works: [docs/remote-design.md](docs/remote-design.md).
 
-`remote/web` is the app's page, `remote/android` the shell around it. `sh remote/android/build.sh` makes the APK with a JDK
+`remote/web` is the shared app page, `remote/android` the Android shell, and `remote/ios` an experimental native SwiftUI/WKWebView shell. The iOS project was compiled successfully with Xcode 26.5 on macOS (unsigned); physical iPhone installation and camera/microphone/WebRTC testing are still pending. Xcode is required to build and sign the iOS app; Windows can edit the project and validate the shared web code. `sh remote/android/build.sh` makes the APK with a JDK
 and the Android SDK (build-tools and one platform). Without `KEYSTORE` and `KEYPASS` it is signed with a key for tests and
 named so: a release can't be installed over that one. The page uses [PeerJS](https://github.com/peers/peerjs) (MIT) and
 [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).

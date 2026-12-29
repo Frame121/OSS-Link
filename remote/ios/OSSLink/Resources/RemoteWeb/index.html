@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<title>OSS Link</title>
+<link rel="stylesheet" href="app.css">
+<script src="peerjs.min.js"></script>
+<script src="jsqr.js" onerror="0"></script>
+</head>
+<body>
+<main id="home">
+  <h1>OSS Link</h1>
+  <p id="says"></p>
+  <div id="games"></div>
+  <button id="scan" class="main"></button>
+  <button id="paste"></button>
+  <form id="codeform" hidden><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="OSSLINK1…"><button id="codeok" class="main"></button></form>
+  <p id="how"></p>
+</main>
+<section id="scanner" hidden><video id="eye" autoplay playsinline muted></video><div id="frame"></div><button id="noscan"></button></section>
+<section id="phone" hidden>
+  <video id="screen" autoplay playsinline muted></video>
+  <canvas id="fast" hidden></canvas>
+  <div id="wait"><div id="waitsays"></div><button id="leave"></button></div>
+  <div id="bar" hidden><div id="live" hidden></div><button id="mic"></button><button id="cam"></button><button id="flip" hidden></button><button id="over" class="red"></button></div>
+  <button id="dial" hidden></button>
+  <button id="keys" hidden aria-label="Keyboard">⌨</button>
+  <textarea id="type" autocomplete="off" autocapitalize="sentences" rows="1"></textarea>
+</section>
+<audio id="ear" autoplay></audio>
+<audio id="pull" autoplay muted></audio>
+<section id="calls" hidden>
+  <h1 id="calltitle"></h1>
+  <p id="callnet"></p>
+  <div id="people"></div>
+  <button id="callback"></button>
+</section>
+<section id="talk" hidden>
+  <video id="remote" autoplay playsinline muted></video>
+  <video id="mine" autoplay playsinline muted hidden></video>
+  <div id="who"><b id="whoname"></b><span id="whosays"></span></div>
+  <div id="ringing" hidden><button id="no" class="red"></button><button id="yes" class="green"></button></div>
+  <div id="incall" hidden><button id="mute"></button><button id="face"></button><button id="turn" hidden></button><button id="end" class="red"></button></div>
+</section>
+<script src="comms.js"></script>
+<script src="calls.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
