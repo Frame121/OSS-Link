@@ -37,17 +37,20 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package app
+      - name: Package unsigned IPA
         run: |
           APP="$RUNNER_TEMP/OSSLinkDerived/Build/Products/Release-iphoneos/OSSLink.app"
           test -d "$APP"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/OSSLink-unsigned-app.zip"
-          shasum -a 256 "$RUNNER_TEMP/OSSLink-unsigned-app.zip"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/OSSLink.app"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/OSSLink-unsigned.ipa"
+          shasum -a 256 "$RUNNER_TEMP/OSSLink-unsigned.ipa"
+          unzip -l "$RUNNER_TEMP/OSSLink-unsigned.ipa"
 
-      - name: Upload unsigned app artifact
+      - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OSSLink-iOS-unsigned
-          path: ${{ runner.temp }}/OSSLink-unsigned-app.zip
+          name: OSSLink-iOS-unsigned-IPA
+          path: ${{ runner.temp }}/OSSLink-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
