@@ -9,8 +9,6 @@ on:
       - "server/plugin/**"
       - ".github/workflows/server-build-test.yml"
   push:
-    branches:
-      - main
     paths:
       - "build.sh"
       - "VERSION"
